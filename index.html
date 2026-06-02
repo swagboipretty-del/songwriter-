@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Songwriter" />
-  <meta name="theme-color" content="#0a0a0f" />
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="Songwriter"/>
+  <meta name="theme-color" content="#0a0a0f"/>
   <title>Songwriter</title>
-
   <style>
     :root {
       --bg: #0a0a0f;
@@ -18,526 +17,492 @@
       --text: #f0f0f5;
       --sub: #8a8a8e;
       --dim: #3a3a3c;
-      --mono: 'Courier New', Courier, monospace;
-      --lyric: 'Georgia', serif;
       --ui: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+      --lyric: 'Georgia', serif;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
     body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--ui);
-      min-height: 100vh;
+      background: var(--bg); color: var(--text);
+      font-family: var(--ui); min-height: 100vh;
       min-height: -webkit-fill-available;
-      padding-bottom: env(safe-area-inset-bottom);
+      padding-bottom: calc(env(safe-area-inset-bottom) + 60px);
       overscroll-behavior: none;
     }
 
-    /* ── Header ── */
-    #app-header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(10,10,15,0.92);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      padding: env(safe-area-inset-top) 16px 12px;
+    /* ── SCREENS ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ══ SONGS LIST ══ */
+    #list-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(10,10,15,0.95);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: env(safe-area-inset-top) 16px 14px;
       border-bottom: 1px solid var(--border);
     }
-
-    .header-row {
-      display: flex;
-      align-items: center;
+    .list-title-row {
+      display: flex; align-items: center;
+      justify-content: space-between; margin-bottom: 4px;
+    }
+    .screen-label { font-size: 11px; color: var(--sub); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 2px; }
+    .screen-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .new-song-btn {
+      background: #7c6af7; border: none; border-radius: 12px;
+      color: #fff; font-size: 13px; font-weight: 700;
+      padding: 8px 16px; cursor: pointer; font-family: var(--ui);
+    }
+    #songs-list { padding: 14px; }
+    .song-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+      cursor: pointer; display: flex; align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
     }
-
-    .app-label {
-      font-size: 11px;
-      color: var(--sub);
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      margin-bottom: 2px;
+    .song-card-title { font-size: 17px; font-weight: 700; margin-bottom: 3px; }
+    .song-card-meta { font-size: 12px; color: var(--sub); }
+    .song-del-btn {
+      background: transparent; border: none; color: #555;
+      font-size: 22px; cursor: pointer; padding: 4px 8px; line-height: 1;
     }
+    .empty-state { text-align: center; padding: 70px 20px; color: var(--sub); font-size: 15px; line-height: 1.9; }
+    .empty-icon { font-size: 52px; display: block; margin-bottom: 14px; }
 
-    .app-title {
-      font-size: 22px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+    /* ══ EDITOR ══ */
+    #app-header {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(10,10,15,0.95);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: env(safe-area-inset-top) 14px 10px;
+      border-bottom: 1px solid var(--border);
     }
-
+    .hrow {
+      display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; margin-bottom: 8px;
+    }
+    .back-btn {
+      background: var(--surface2); border: 1px solid var(--dim);
+      border-radius: 10px; color: var(--text); font-size: 13px;
+      font-weight: 600; padding: 6px 12px; cursor: pointer;
+      font-family: var(--ui); flex-shrink: 0;
+    }
     .word-count {
-      background: var(--surface);
-      border-radius: 10px;
-      padding: 5px 12px;
-      font-size: 12px;
-      color: var(--sub);
+      background: var(--surface); border-radius: 10px;
+      padding: 5px 10px; font-size: 12px; color: var(--sub);
+    }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; align-items: center; gap: 5px;
+      overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; margin-bottom: 8px;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+    .tb-divider { width: 1px; height: 22px; background: var(--dim); margin: 0 2px; flex-shrink: 0; }
+    .tb-btn {
+      background: var(--surface2); border: 1px solid var(--dim);
+      border-radius: 8px; color: #aaa; font-size: 13px;
+      height: 30px; min-width: 30px; padding: 0 8px;
+      cursor: pointer; display: flex; align-items: center;
+      justify-content: center; font-family: var(--ui);
+      font-weight: 700; white-space: nowrap; flex-shrink: 0;
+      transition: all 0.12s;
+    }
+    .tb-btn.active {
+      background: #7c6af722; color: #7c6af7; border-color: #7c6af766;
+    }
+    .tb-btn.section-tag {
+      font-size: 11px; font-weight: 800;
+      letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .size-row { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .size-val {
+      color: var(--text); font-size: 12px; font-weight: 700;
+      min-width: 24px; text-align: center; font-family: monospace;
     }
 
     #song-title {
-      width: 100%;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 14px;
-      color: var(--text);
-      font-size: 18px;
-      font-weight: 600;
-      font-family: var(--ui);
-      outline: none;
-      letter-spacing: -0.01em;
+      width: 100%; background: var(--surface);
+      border: 1.5px solid var(--border); border-radius: 12px;
+      padding: 9px 14px; color: var(--text); font-size: 17px;
+      font-weight: 600; font-family: var(--ui); outline: none;
     }
     #song-title::placeholder { color: #555; }
     #song-title:focus { border-color: #7c6af7aa; }
 
-    /* ── Blocks ── */
-    #blocks-container { padding: 16px 14px 10px; }
+    /* ── Canvas ── */
+    #canvas-wrap { padding: 16px 14px 0; position: relative; }
 
-    .section-block {
-      margin-bottom: 18px;
-      border-radius: 18px;
-      overflow: visible;
-      border: 1.5px solid;
-      position: relative;
+    /* Section marker chips inside the editor */
+    .section-marker {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 8px; padding: 3px 10px 3px 8px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+      text-transform: uppercase; user-select: none;
+      cursor: default; margin: 2px 0;
+      vertical-align: middle;
     }
-
-    .block-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px 8px;
-      border-bottom: 1px solid;
-      gap: 6px;
-      flex-wrap: wrap;
+    .marker-del {
+      font-size: 13px; font-weight: 400; opacity: 0.6;
+      cursor: pointer; line-height: 1;
     }
+    .marker-del:hover { opacity: 1; }
 
-    /* Section pill / dropdown */
-    .section-pill-wrap { position: relative; }
-
-    .section-pill {
-      border-radius: 10px;
-      padding: 5px 12px 5px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      border: 1px solid;
-      background: none;
-    }
-
-    .dropdown-menu {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0;
-      background: #1c1c1e;
-      border: 1px solid #3a3a3c;
-      border-radius: 14px;
-      overflow: hidden;
-      z-index: 200;
-      box-shadow: 0 8px 32px #00000099;
-      min-width: 130px;
-      display: none;
-    }
-    .dropdown-menu.open { display: block; }
-
-    .dropdown-item {
+    /* The one big textarea */
+    #lyric-canvas {
+      width: 100%; min-height: 55vh;
+      background: transparent; border: none; outline: none;
+      resize: none; color: var(--text); line-height: 1.75;
+      font-family: var(--lyric); padding: 0;
+      caret-color: #7c6af7;
       display: block;
-      width: 100%;
-      background: transparent;
-      border: none;
-      padding: 11px 16px;
-      font-size: 13px;
-      font-weight: 400;
-      text-align: left;
-      cursor: pointer;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      font-family: var(--ui);
     }
-    .dropdown-item.active { font-weight: 700; }
+    #lyric-canvas::placeholder { color: #333; }
 
-    /* Formatting toolbar */
-    .fmt-toolbar {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      flex-shrink: 0;
+    /* The rendered view with markers */
+    #song-view {
+      width: 100%; min-height: 55vh;
+      font-family: var(--lyric); line-height: 1.75;
+      color: var(--text); white-space: pre-wrap;
+      word-break: break-word;
     }
 
-    .divider { width: 1px; height: 20px; background: var(--dim); margin: 0 2px; }
+    /* Bottom action bar */
+    #action-bar {
+      position: fixed; bottom: env(safe-area-inset-bottom);
+      left: 0; right: 0;
+      background: rgba(10,10,15,0.96);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px 12px;
+      display: flex; gap: 10px; z-index: 40;
+    }
+    .action-btn {
+      flex: 1; border: none; border-radius: 12px;
+      padding: 11px; font-size: 13px; font-weight: 700;
+      font-family: var(--ui); cursor: pointer; letter-spacing: 0.02em;
+    }
+    .action-btn.primary { background: #7c6af7; color: #fff; }
+    .action-btn.secondary { background: var(--surface2); color: var(--sub); border: 1px solid var(--dim); }
 
-    .size-display {
-      color: var(--sub);
-      font-size: 11px;
-      min-width: 22px;
-      text-align: center;
-      font-family: monospace;
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 90px; left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #2dc7a0; color: #061a14; font-size: 13px;
+      font-weight: 700; padding: 10px 22px; border-radius: 20px;
+      opacity: 0; transition: all 0.28s; z-index: 999;
+      pointer-events: none; font-family: var(--ui); white-space: nowrap;
     }
-
-    .icon-btn {
-      background: var(--surface2);
-      border: 1px solid var(--dim);
-      border-radius: 7px;
-      color: #aaa;
-      font-size: 14px;
-      width: 26px;
-      height: 26px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: monospace;
-      line-height: 1;
-      padding: 0;
-      flex-shrink: 0;
-    }
-
-    .fmt-btn {
-      background: var(--surface2);
-      border: 1px solid var(--dim);
-      border-radius: 7px;
-      color: #888;
-      font-size: 13px;
-      width: 30px;
-      height: 26px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      font-family: var(--ui);
-      padding: 0;
-      flex-shrink: 0;
-      transition: all 0.12s;
-    }
-    .fmt-btn.active { }
-
-    .delete-btn {
-      background: transparent;
-      border: none;
-      color: #555;
-      font-size: 20px;
-      cursor: pointer;
-      padding: 0 4px;
-      line-height: 1;
-      flex-shrink: 0;
-    }
-
-    /* Textarea */
-    .block-textarea {
-      width: 100%;
-      background: transparent;
-      border: none;
-      outline: none;
-      resize: none;
-      padding: 14px 16px 12px;
-      color: var(--text);
-      min-height: 100px;
-      display: block;
-      font-family: var(--lyric);
-    }
-    .block-textarea::placeholder { color: #444; }
-
-    /* Add below button */
-    .add-below-wrap {
-      display: flex;
-      justify-content: center;
-      padding: 0 0 10px;
-    }
-
-    .add-below-btn {
-      background: transparent;
-      border-radius: 8px;
-      font-size: 11px;
-      padding: 4px 16px;
-      cursor: pointer;
-      font-family: var(--ui);
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      border: 1px dashed;
-      transition: all 0.15s;
-    }
-
-    /* Add section button */
-    #add-section-btn {
-      width: 100%;
-      background: linear-gradient(135deg, #1c1c1e 0%, #131318 100%);
-      border: 1.5px dashed var(--dim);
-      border-radius: 16px;
-      color: #555;
-      font-size: 15px;
-      padding: 18px;
-      cursor: pointer;
-      font-family: var(--ui);
-      letter-spacing: 0.02em;
-      transition: all 0.15s;
-      margin-top: 4px;
-    }
-
-    /* Home indicator */
-    .home-indicator {
-      display: flex;
-      justify-content: center;
-      padding: 18px 0 8px;
-    }
-    .home-bar {
-      width: 134px;
-      height: 5px;
-      background: #ffffff22;
-      border-radius: 3px;
-    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
 
-<div id="app-header">
-  <div class="header-row">
-    <div>
-      <div class="app-label">Songwriter</div>
-      <div class="app-title">🎵 New Song</div>
+<!-- ══ SONGS LIST ══ -->
+<div id="screen-list" class="screen active">
+  <div id="list-header">
+    <div class="list-title-row">
+      <div>
+        <div class="screen-label">Songwriter</div>
+        <div class="screen-title">🎵 My Songs</div>
+      </div>
+      <button class="new-song-btn" id="new-song-btn">+ New Song</button>
     </div>
-    <div class="word-count" id="word-count">0 words</div>
   </div>
-  <input id="song-title" type="text" placeholder="Song title…" />
+  <div id="songs-list"></div>
 </div>
 
-<div id="blocks-container"></div>
+<!-- ══ EDITOR ══ -->
+<div id="screen-editor" class="screen">
+  <div id="app-header">
+    <div class="hrow">
+      <button class="back-btn" id="back-btn">← Songs</button>
+      <div class="word-count" id="word-count">0 words</div>
+    </div>
 
-<div style="padding: 0 14px;">
-  <button id="add-section-btn">+ Add Section</button>
+    <!-- Formatting toolbar -->
+    <div class="toolbar" id="toolbar">
+      <!-- Font size -->
+      <div class="size-row">
+        <button class="tb-btn" id="sz-minus" style="min-width:26px;padding:0">−</button>
+        <span class="size-val" id="sz-val">28</span>
+        <button class="tb-btn" id="sz-plus" style="min-width:26px;padding:0">+</button>
+      </div>
+      <div class="tb-divider"></div>
+      <!-- Style -->
+      <button class="tb-btn" id="btn-bold" style="font-weight:900;font-size:15px">B</button>
+      <button class="tb-btn" id="btn-italic" style="font-style:italic">I</button>
+      <button class="tb-btn" id="btn-mono" style="font-family:monospace;font-size:11px">&lt;/&gt;</button>
+      <div class="tb-divider"></div>
+      <!-- Section markers -->
+      <button class="tb-btn section-tag" data-section="Intro">Intro</button>
+      <button class="tb-btn section-tag" data-section="Verse">Verse</button>
+      <button class="tb-btn section-tag" data-section="Chorus">Chorus</button>
+      <button class="tb-btn section-tag" data-section="Bridge">Bridge</button>
+      <button class="tb-btn section-tag" data-section="Hook">Hook</button>
+      <button class="tb-btn section-tag" data-section="Refrain">Refrain</button>
+      <button class="tb-btn section-tag" data-section="Outro">Outro</button>
+      <div class="tb-divider"></div>
+      <button class="tb-btn" id="export-btn" style="color:#2dc7a0;border-color:#2dc7a044;font-size:11px">⬇ PDF</button>
+    </div>
+
+    <input id="song-title" type="text" placeholder="Song title…"/>
+  </div>
+
+  <!-- The one canvas -->
+  <div id="canvas-wrap">
+    <textarea id="lyric-canvas" placeholder="Start writing your song…&#10;&#10;Use the toolbar above to drop section markers anywhere in your lyrics."></textarea>
+  </div>
+
+  <div id="action-bar" style="display:none"></div>
 </div>
 
-<div class="home-indicator"><div class="home-bar"></div></div>
+<div id="toast"></div>
 
 <script>
-  const SECTIONS = ["Intro","Verse","Chorus","Bridge","Hook","Refrain","Outro"];
+// ── Section colors ──
+const SEC_COLORS = {
+  Intro:   { accent:"#7c6af7", bg:"#2d2b5588" },
+  Verse:   { accent:"#2dc7a0", bg:"#0d3b2f88" },
+  Chorus:  { accent:"#f76a6a", bg:"#3b151588" },
+  Bridge:  { accent:"#f7b94a", bg:"#3b2d0d88" },
+  Hook:    { accent:"#4af7c2", bg:"#0d3b2f88" },
+  Refrain: { accent:"#d46af7", bg:"#2d0d3b88" },
+  Outro:   { accent:"#6a9af7", bg:"#0d153b88" },
+};
 
-  const COLORS = {
-    Intro:   { bg:"#1a1a2e", accent:"#7c6af7", pill:"#2d2b55" },
-    Verse:   { bg:"#0f2027", accent:"#2dc7a0", pill:"#0d3b2f" },
-    Chorus:  { bg:"#1a0a0a", accent:"#f76a6a", pill:"#3b1515" },
-    Bridge:  { bg:"#1a150a", accent:"#f7b94a", pill:"#3b2d0d" },
-    Hook:    { bg:"#0a1a15", accent:"#4af7c2", pill:"#0d3b2f" },
-    Refrain: { bg:"#15001a", accent:"#d46af7", pill:"#2d0d3b" },
-    Outro:   { bg:"#0a0a1a", accent:"#6a9af7", pill:"#0d153b" },
+// Marker syntax in plain text: «SECTION» (invisible-friendly delimiter)
+const MARKER_RE = /«([A-Za-z]+)»/g;
+function markerText(sec) { return `«${sec}»`; }
+
+// ── State ──
+let songs = [];
+let currentSongId = null;
+let fontSize = 28;
+let bold = false;
+let italic = false;
+let mono = false;
+
+const ta = document.getElementById("lyric-canvas");
+
+// ── Font / style apply ──
+function applyStyle() {
+  ta.style.fontSize = fontSize + "px";
+  ta.style.fontWeight = bold ? "700" : "400";
+  ta.style.fontStyle = italic ? "italic" : "normal";
+  ta.style.fontFamily = mono ? "'Courier New', monospace" : "'Georgia', serif";
+  document.getElementById("sz-val").textContent = fontSize;
+  document.getElementById("btn-bold").classList.toggle("active", bold);
+  document.getElementById("btn-italic").classList.toggle("active", italic);
+  document.getElementById("btn-mono").classList.toggle("active", mono);
+}
+
+document.getElementById("sz-minus").addEventListener("click", () => { fontSize = Math.max(25, fontSize-1); applyStyle(); saveCurrentSong(); });
+document.getElementById("sz-plus").addEventListener("click", () => { fontSize = Math.min(40, fontSize+1); applyStyle(); saveCurrentSong(); });
+document.getElementById("btn-bold").addEventListener("click", () => { bold=!bold; applyStyle(); saveCurrentSong(); });
+document.getElementById("btn-italic").addEventListener("click", () => { italic=!italic; applyStyle(); saveCurrentSong(); });
+document.getElementById("btn-mono").addEventListener("click", () => { mono=!mono; applyStyle(); saveCurrentSong(); });
+
+// ── Insert section marker at cursor ──
+document.querySelectorAll(".tb-btn.section-tag").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const sec = btn.dataset.section;
+    const marker = "\n" + markerText(sec) + "\n";
+    const start = ta.selectionStart;
+    const end = ta.selectionEnd;
+    const val = ta.value;
+    ta.value = val.slice(0, start) + marker + val.slice(end);
+    const pos = start + marker.length;
+    ta.selectionStart = ta.selectionEnd = pos;
+    ta.focus();
+    updateWordCount();
+    saveCurrentSong();
+  });
+});
+
+// ── Word count ──
+function updateWordCount() {
+  const plain = ta.value.replace(MARKER_RE, "").trim();
+  const count = plain.split(/\s+/).filter(Boolean).length;
+  document.getElementById("word-count").textContent = count + " words";
+}
+ta.addEventListener("input", () => { updateWordCount(); saveCurrentSong(); });
+
+// Auto-grow textarea
+function autoGrow() {
+  ta.style.height = "auto";
+  ta.style.height = Math.max(ta.scrollHeight, window.innerHeight * 0.55) + "px";
+}
+ta.addEventListener("input", autoGrow);
+
+// ── Export as PDF ──
+document.getElementById("export-btn").addEventListener("click", () => {
+  const title = document.getElementById("song-title").value || "Untitled Song";
+  const raw = ta.value;
+
+  const SEC_COLORS_PDF = {
+    Intro:"#7c6af7", Verse:"#2dc7a0", Chorus:"#f76a6a",
+    Bridge:"#f7b94a", Hook:"#4af7c2", Refrain:"#d46af7", Outro:"#6a9af7"
   };
 
-  let blocks = [
-    { id:1, section:"Intro",  text:"", fontSize:28, bold:false, italic:false, mono:false },
-    { id:2, section:"Verse",  text:"", fontSize:28, bold:false, italic:false, mono:false },
-    { id:3, section:"Chorus", text:"", fontSize:28, bold:false, italic:false, mono:false },
-  ];
-  let nextId = 4;
-  let openDropdown = null;
-
-  function newBlock(section) {
-    return { id: nextId++, section: section||"Verse", text:"", fontSize:28, bold:false, italic:false, mono:false };
-  }
-
-  function updateWordCount() {
-    const text = blocks.map(b => b.text.trim()).join(" ");
-    const count = text.split(/\s+/).filter(Boolean).length;
-    document.getElementById("word-count").textContent = count + " words";
-  }
-
-  function closeAllDropdowns() {
-    document.querySelectorAll(".dropdown-menu.open").forEach(d => d.classList.remove("open"));
-    openDropdown = null;
-  }
-
-  function renderBlock(block) {
-    const c = COLORS[block.section];
-    const div = document.createElement("div");
-    div.className = "section-block";
-    div.dataset.id = block.id;
-    div.style.cssText = `
-      background: linear-gradient(160deg, ${c.bg}f5 80%, ${c.accent}08 100%);
-      border-color: ${c.accent}22;
-      box-shadow: 0 4px 32px ${c.accent}18;
-    `;
-
-    // ── Header ──
-    const header = document.createElement("div");
-    header.className = "block-header";
-    header.style.borderBottomColor = c.accent + "22";
-
-    // Pill + dropdown
-    const pillWrap = document.createElement("div");
-    pillWrap.className = "section-pill-wrap";
-
-    const pill = document.createElement("button");
-    pill.className = "section-pill";
-    pill.style.cssText = `background:${c.pill}; color:${c.accent}; border-color:${c.accent}55;`;
-    pill.innerHTML = `${block.section} <span style="font-size:9px;opacity:0.7">▼</span>`;
-    pill.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const menu = pillWrap.querySelector(".dropdown-menu");
-      const isOpen = menu.classList.contains("open");
-      closeAllDropdowns();
-      if (!isOpen) { menu.classList.add("open"); openDropdown = menu; }
-    });
-
-    const menu = document.createElement("div");
-    menu.className = "dropdown-menu";
-    SECTIONS.forEach(s => {
-      const item = document.createElement("button");
-      item.className = "dropdown-item" + (s === block.section ? " active" : "");
-      item.textContent = s;
-      item.style.cssText = `color:${COLORS[s].accent}; background:${s===block.section ? COLORS[s].pill : "transparent"};`;
-      item.addEventListener("click", (e) => {
-        e.stopPropagation();
-        block.section = s;
-        closeAllDropdowns();
-        rerender();
-      });
-      menu.appendChild(item);
-    });
-
-    pillWrap.appendChild(pill);
-    pillWrap.appendChild(menu);
-
-    // Toolbar
-    const toolbar = document.createElement("div");
-    toolbar.className = "fmt-toolbar";
-
-    // Font size −
-    const btnMinus = document.createElement("button");
-    btnMinus.className = "icon-btn";
-    btnMinus.textContent = "−";
-    btnMinus.addEventListener("click", () => { block.fontSize = Math.max(25, block.fontSize-1); rerender(); });
-
-    const sizeLabel = document.createElement("span");
-    sizeLabel.className = "size-display";
-    sizeLabel.textContent = block.fontSize;
-
-    const btnPlus = document.createElement("button");
-    btnPlus.className = "icon-btn";
-    btnPlus.textContent = "+";
-    btnPlus.addEventListener("click", () => { block.fontSize = Math.min(40, block.fontSize+1); rerender(); });
-
-    const div1 = document.createElement("div"); div1.className = "divider";
-
-    // Bold
-    const btnB = document.createElement("button");
-    btnB.className = "fmt-btn" + (block.bold ? " active" : "");
-    btnB.textContent = "B";
-    btnB.style.cssText = `font-weight:800; ${block.bold ? `background:${c.accent}22; color:${c.accent}; border-color:${c.accent}66;` : ""}`;
-    btnB.addEventListener("click", () => { block.bold = !block.bold; rerender(); });
-
-    // Italic
-    const btnI = document.createElement("button");
-    btnI.className = "fmt-btn" + (block.italic ? " active" : "");
-    btnI.textContent = "I";
-    btnI.style.cssText = `font-style:italic; ${block.italic ? `background:${c.accent}22; color:${c.accent}; border-color:${c.accent}66;` : ""}`;
-    btnI.addEventListener("click", () => { block.italic = !block.italic; rerender(); });
-
-    // Mono
-    const btnM = document.createElement("button");
-    btnM.className = "fmt-btn" + (block.mono ? " active" : "");
-    btnM.textContent = "</>";
-    btnM.style.cssText = `font-family:monospace; font-size:11px; ${block.mono ? `background:${c.accent}22; color:${c.accent}; border-color:${c.accent}66;` : ""}`;
-    btnM.addEventListener("click", () => { block.mono = !block.mono; rerender(); });
-
-    const div2 = document.createElement("div"); div2.className = "divider";
-
-    // Delete
-    const btnDel = document.createElement("button");
-    btnDel.className = "delete-btn";
-    btnDel.textContent = "×";
-    btnDel.addEventListener("click", () => {
-      blocks = blocks.filter(b => b.id !== block.id);
-      rerender();
-    });
-
-    toolbar.append(btnMinus, sizeLabel, btnPlus, div1, btnB, btnI, btnM, div2, btnDel);
-    header.appendChild(pillWrap);
-    header.appendChild(toolbar);
-
-    // ── Textarea ──
-    const ta = document.createElement("textarea");
-    ta.className = "block-textarea";
-    ta.placeholder = `Write your ${block.section.toLowerCase()} here…`;
-    ta.value = block.text;
-    ta.style.cssText = `
-      font-size: ${block.fontSize}px;
-      font-weight: ${block.bold ? 700 : 400};
-      font-style: ${block.italic ? "italic" : "normal"};
-      font-family: ${block.mono ? "'Courier New', monospace" : "'Georgia', serif"};
-      caret-color: ${c.accent};
-      line-height: 1.6;
-    `;
-    ta.addEventListener("input", () => {
-      block.text = ta.value;
-      // auto-grow
-      ta.style.height = "auto";
-      ta.style.height = ta.scrollHeight + "px";
-      updateWordCount();
-    });
-
-    // ── Add Below ──
-    const addWrap = document.createElement("div");
-    addWrap.className = "add-below-wrap";
-    const addBtn = document.createElement("button");
-    addBtn.className = "add-below-btn";
-    addBtn.style.cssText = `color:${c.accent}88; border-color:${c.accent}44;`;
-    addBtn.textContent = "+ Add Section Below";
-    addBtn.addEventListener("click", () => {
-      const idx = blocks.findIndex(b => b.id === block.id);
-      blocks.splice(idx+1, 0, newBlock("Verse"));
-      rerender();
-    });
-    addWrap.appendChild(addBtn);
-
-    div.appendChild(header);
-    div.appendChild(ta);
-    div.appendChild(addWrap);
-    return div;
-  }
-
-  function rerender() {
-    const container = document.getElementById("blocks-container");
-    container.innerHTML = "";
-    blocks.forEach(b => container.appendChild(renderBlock(b)));
-    updateWordCount();
-  }
-
-  document.getElementById("add-section-btn").addEventListener("click", () => {
-    blocks.push(newBlock("Verse"));
-    rerender();
-  });
-
-  document.addEventListener("click", (e) => {
-    if (openDropdown && !e.target.closest(".section-pill-wrap")) {
-      closeAllDropdowns();
+  // Build HTML content: split on markers
+  const parts = raw.split(MARKER_RE);
+  // parts alternates: [text, section, text, section, text ...]
+  let bodyHTML = "";
+  for (let i = 0; i < parts.length; i++) {
+    if (i % 2 === 0) {
+      // lyric text
+      const lines = parts[i].replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      if (lines.trim()) bodyHTML += `<p class="lyrics">${lines.replace(/\n/g,"<br>")}</p>`;
+    } else {
+      // section name
+      const sec = parts[i];
+      const col = SEC_COLORS_PDF[sec] || "#aaa";
+      bodyHTML += `<div class="section-tag" style="color:${col};border-color:${col}44;background:${col}11">${sec.toUpperCase()}</div>`;
     }
+  }
+
+  const fontFamily = mono ? "'Courier New', monospace" : "Georgia, serif";
+  const fontWeight = bold ? "700" : "400";
+  const fontStyle  = italic ? "italic" : "normal";
+
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8">
+<title>${title}</title>
+<style>
+  @page { margin: 2cm 2.2cm; }
+  body { background:#fff; color:#111; font-family:${fontFamily}; margin:0; padding:0; }
+  h1 { font-family:-apple-system,sans-serif; font-size:26px; font-weight:800;
+       letter-spacing:-0.02em; margin:0 0 6px; color:#111; }
+  .subtitle { font-family:-apple-system,sans-serif; font-size:12px;
+              color:#888; margin-bottom:28px; letter-spacing:0.06em; text-transform:uppercase; }
+  .section-tag {
+    display:inline-block; font-family:-apple-system,sans-serif;
+    font-size:11px; font-weight:800; letter-spacing:0.1em;
+    text-transform:uppercase; border:1.5px solid; border-radius:6px;
+    padding:3px 10px; margin:18px 0 8px;
+  }
+  .lyrics {
+    font-size:${fontSize}px; font-weight:${fontWeight}; font-style:${fontStyle};
+    font-family:${fontFamily}; line-height:1.75; margin:0 0 6px; color:#111;
+    white-space:pre-wrap; word-break:break-word;
+  }
+</style></head><body>
+<h1>${title}</h1>
+<div class="subtitle">Songwriter</div>
+${bodyHTML}
+</body></html>`;
+
+  const win = window.open("", "_blank");
+  if (!win) { showToast("Allow popups to export PDF"); return; }
+  win.document.write(html);
+  win.document.close();
+  win.focus();
+  setTimeout(() => { win.print(); }, 400);
+  showToast("Opening PDF export…");
+});
+
+// ── Storage ──
+function saveSongs() { localStorage.setItem("sw2_songs", JSON.stringify(songs)); }
+function loadSongs() {
+  try { const s = localStorage.getItem("sw2_songs"); if (s) songs = JSON.parse(s); }
+  catch(e) { songs = []; }
+}
+function saveCurrentSong() {
+  if (!currentSongId) return;
+  const idx = songs.findIndex(s => s.id === currentSongId);
+  if (idx < 0) return;
+  songs[idx].title = document.getElementById("song-title").value;
+  songs[idx].text = ta.value;
+  songs[idx].fontSize = fontSize;
+  songs[idx].bold = bold; songs[idx].italic = italic; songs[idx].mono = mono;
+  songs[idx].updatedAt = Date.now();
+  saveSongs();
+}
+document.getElementById("song-title").addEventListener("input", saveCurrentSong);
+
+// ── Screens ──
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0,0);
+}
+
+// ── Songs List ──
+function renderSongsList() {
+  const list = document.getElementById("songs-list");
+  list.innerHTML = "";
+  if (!songs.length) {
+    list.innerHTML = `<div class="empty-state"><span class="empty-icon">🎶</span>No songs yet.<br>Tap <strong>+ New Song</strong> to start writing.</div>`;
+    return;
+  }
+  [...songs].sort((a,b) => b.updatedAt - a.updatedAt).forEach(song => {
+    const card = document.createElement("div");
+    card.className = "song-card";
+    const wordCount = (song.text||"").replace(MARKER_RE,"").trim().split(/\s+/).filter(Boolean).length;
+    const date = new Date(song.updatedAt).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+    // Count how many section markers
+    const markers = [...(song.text||"").matchAll(MARKER_RE)].map(m=>m[1]);
+    const secSummary = markers.length ? markers.join(" · ") : "No sections";
+    card.innerHTML = `
+      <div style="flex:1;min-width:0">
+        <div class="song-card-title">${song.title||"Untitled Song"}</div>
+        <div class="song-card-meta">${wordCount} words · ${date}</div>
+        <div class="song-card-meta" style="margin-top:2px;font-size:11px;opacity:0.7">${secSummary}</div>
+      </div>
+      <button class="song-del-btn" data-id="${song.id}">×</button>
+    `;
+    card.addEventListener("click", e => { if (e.target.classList.contains("song-del-btn")) return; openSong(song.id); });
+    card.querySelector(".song-del-btn").addEventListener("click", e => {
+      e.stopPropagation();
+      if (confirm(`Delete "${song.title||"Untitled Song"}"?`)) {
+        songs = songs.filter(s=>s.id!==song.id); saveSongs(); renderSongsList();
+      }
+    });
+    list.appendChild(card);
   });
+}
 
-  // Save to localStorage
-  const titleEl = document.getElementById("song-title");
-  function save() {
-    localStorage.setItem("sw_blocks", JSON.stringify(blocks));
-    localStorage.setItem("sw_title", titleEl.value);
-  }
-  function load() {
-    try {
-      const b = localStorage.getItem("sw_blocks");
-      const t = localStorage.getItem("sw_title");
-      if (b) { blocks = JSON.parse(b); nextId = Math.max(...blocks.map(x=>x.id))+1; }
-      if (t) titleEl.value = t;
-    } catch(e) {}
-  }
-  titleEl.addEventListener("input", save);
-  document.getElementById("blocks-container").addEventListener("input", save);
-  document.getElementById("blocks-container").addEventListener("click", () => setTimeout(save, 100));
+function createNewSong() {
+  const id = "song_" + Date.now();
+  songs.push({ id, title:"", text:"", fontSize:28, bold:false, italic:false, mono:false, updatedAt:Date.now() });
+  saveSongs();
+  openSong(id);
+}
 
-  load();
-  rerender();
+function openSong(id) {
+  currentSongId = id;
+  const song = songs.find(s=>s.id===id);
+  document.getElementById("song-title").value = song.title || "";
+  ta.value = song.text || "";
+  fontSize = song.fontSize || 28;
+  bold = song.bold || false;
+  italic = song.italic || false;
+  mono = song.mono || false;
+  applyStyle();
+  updateWordCount();
+  showScreen("screen-editor");
+  setTimeout(() => { autoGrow(); ta.focus(); }, 80);
+}
+
+document.getElementById("back-btn").addEventListener("click", () => {
+  saveCurrentSong();
+  showScreen("screen-list");
+  renderSongsList();
+});
+document.getElementById("new-song-btn").addEventListener("click", createNewSong);
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+// ── Boot ──
+loadSongs();
+renderSongsList();
+applyStyle();
 </script>
 </body>
 </html>
